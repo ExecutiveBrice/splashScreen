@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SplashScreen · Gestion</title>
+    <link rel="stylesheet" href="/assets/style.css">
+    <script src="/assets/admin.js" defer></script>
+</head>
+<body class="admin">
+    <header class="topbar">
+        <div class="topbar-content">
+            <p class="brand">SplashScreen</p>
+            <a class="player-link" href="/player" target="_blank" rel="noopener">
+                Aperçu du diaporama <span aria-hidden="true">↗</span>
+            </a>
+        </div>
+    </header>
+    <main class="dashboard">
+        <div class="panels">
+            <section class="panel upload-panel" aria-labelledby="upload-title">
+                <h2 id="upload-title">Ajouter des images et des vidéos</h2>
+                <p class="hint">Les nouveaux médias passent en priorité. Les images s’affichent 10 secondes et les vidéos sont lues en entier, sans son.</p>
+                <div id="drop-zone" class="drop-zone">
+                    <label class="picker">
+                        <input id="files" type="file"
+                               accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,.mp4,.webm" multiple
+                               aria-describedby="formats">
+                        <span>Choisir des fichiers</span>
+                    </label>
+                    <p class="drop-hint">ou déposez-les ici</p>
+                </div>
+                <p class="hint formats" id="formats">
+                    Images JPEG, PNG, WebP et GIF · 20 Mio et 32 Mpx par image<br>
+                    Vidéos MP4 (H.264) et WebM (VP8 ou VP9) · 50 Mo par vidéo
+                </p>
+                <p id="upload-status" role="status" hidden></p>
+                <ul id="errors" class="errors" hidden></ul>
+            </section>
+            <section class="panel queue-panel" aria-labelledby="queue-title">
+                <div class="queue-header">
+                    <h2 id="queue-title">Ordre de passage</h2>
+                    <p id="media-count" class="hint" hidden></p>
+                </div>
+                <p id="queue-status" class="queue-status" role="status">Chargement de la file…</p>
+                <p id="delete-error" class="delete-error" role="alert"></p>
+                <ol id="media-queue" class="queue" hidden></ol>
+            </section>
+        </div>
+    </main>
+</body>
+</html>

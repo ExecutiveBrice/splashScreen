@@ -1,0 +1,15 @@
+[Unit]
+Description=Serveur SplashScreen
+
+[Service]
+Type=exec
+User=%I
+WorkingDirectory=~
+ExecStart=/bin/sh -c "cd .local/share/splashscreen/project && exec .venv/bin/python main.py --port 80"
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+Restart=always
+RestartSec=3s
+
+[Install]
+WantedBy=multi-user.target

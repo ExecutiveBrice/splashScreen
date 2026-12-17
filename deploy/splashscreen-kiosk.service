@@ -1,0 +1,10 @@
+[Unit]
+Description=Diaporama SplashScreen sur l’écran du Raspberry Pi
+
+[Service]
+Type=exec
+ExecStart="%h/.local/share/splashscreen/project/.venv/bin/python" "%h/.local/share/splashscreen/project/player.py"
+Restart=always
+RestartSec=3s
+RestartPreventExitStatus=125
+SuccessExitStatus=125

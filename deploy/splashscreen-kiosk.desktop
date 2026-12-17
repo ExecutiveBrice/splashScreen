@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=SplashScreen
+Terminal=false
+Exec=/bin/sh -c "/usr/bin/systemctl --user import-environment DISPLAY XAUTHORITY && /usr/bin/systemctl --user --no-block restart splashscreen-kiosk.service"
