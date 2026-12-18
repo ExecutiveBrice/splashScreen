@@ -10,15 +10,15 @@ Branchez l’écran en HDMI. Depuis une console ou une connexion SSH avec le com
 
 ```sh
 sudo apt update
-sudo apt install --no-install-recommends python3-venv python3-tk ffmpeg \
+sudo apt install --no-install-recommends python3-venv chromium curl ffmpeg \
   xserver-xorg x11-xserver-utils xauth lightdm lightdm-gtk-greeter openbox dbus-user-session
 sh scripts/install-kiosk.sh --lite
 sudo reboot
 ```
 
-Le mode `--lite` utilise une configuration LightDM dédiée dans `/etc/splashscreen/lightdm.conf`. LightDM ouvre automatiquement la session Xorg du compte qui lance le script. Cette session démarre Openbox et le service qui affiche le lecteur HDMI en plein écran, puis arrête le lecteur quand la session se ferme.
+Le mode `--lite` utilise une configuration LightDM dédiée dans `/etc/splashscreen/lightdm.conf`. LightDM ouvre automatiquement la session Xorg du compte qui lance le script. Cette session démarre Openbox et Chromium en mode kiosque, puis ferme Chromium quand la session se termine.
 
-Pour mettre à jour une installation Lite, relancez `sh scripts/install-kiosk.sh --lite` avec le même compte, puis redémarrez. Si l’écran de connexion est déjà affiché, vous pouvez tester la nouvelle session immédiatement avec `sudo systemctl restart lightdm.service` depuis SSH. Si le script signale une session systemd utilisateur indisponible après l’installation des paquets, reconnectez-vous avec ce compte avant de le relancer.
+Pour mettre à jour une installation Lite, installez `chromium` et `curl`, puis relancez `sh scripts/install-kiosk.sh --lite` avec le même compte et redémarrez. Pour tester la session immédiatement depuis SSH, utilisez `sudo systemctl restart lightdm.service`. Si le script signale une session systemd utilisateur indisponible après l’installation des paquets, reconnectez-vous avec ce compte avant de le relancer.
 
 Si l’écran reste sur les messages de démarrage, connectez-vous en SSH ou ouvrez une autre console avec **Ctrl+Alt+F2**. Vérifiez le gestionnaire de connexion et le lecteur avec ces commandes.
 
@@ -34,17 +34,15 @@ Branchez l’écran en HDMI au Raspberry Pi et ouvrez un terminal dans le bureau
 
 ```sh
 sudo apt update
-sudo apt install python3-venv python3-tk ffmpeg
+sudo apt install python3-venv chromium curl ffmpeg
 sh scripts/install-kiosk.sh
 ```
 
-Le script demande `sudo` pour installer le service web qui démarre avec le Pi. Le serveur tourne sous le compte du kiosque et écoute sur le port HTTP 80. Le lecteur natif ouvre le diaporama en plein écran dès l’ouverture du bureau et lit les médias enregistrés sur le Pi, même si le Wi-Fi ou le serveur web est indisponible. Pour mettre à jour une installation existante, relancez `sh scripts/install-kiosk.sh` depuis le même compte.
-
-Le lecteur utilise Tk. Raspberry Pi OS avec Labwc prend en charge les applications Tk via XWayland. [Documentation Raspberry Pi](https://www.raspberrypi.com/news/a-new-release-of-raspberry-pi-os/)
+Chromium ouvre le diaporama en plein écran à l’ouverture du bureau. Pour mettre à jour une installation existante, installez `chromium` et `curl`, puis relancez `sh scripts/install-kiosk.sh` depuis le même compte.
 
 Dans les réglages de Raspberry Pi OS, activez la connexion automatique au bureau et désactivez la mise en veille de l’écran pour que le kiosque démarre seul et reste visible. [Connexion automatique](https://www.raspberrypi.com/documentation/computers/configuration.html#require-a-password-from-startup) · [Mise en veille de l’écran](https://www.raspberrypi.com/documentation/computers/configuration.html#configure-screen-blanking)
 
-Sur les deux versions de Raspberry Pi OS, exécutez `systemctl --user stop splashscreen-kiosk.service` pour interrompre le kiosque pendant la session. Pour le relancer, utilisez `systemctl --user start splashscreen-kiosk.service`.
+Sur les deux versions de Raspberry Pi OS, le script demande `sudo` pour installer le serveur web qui démarre avec le Pi sur le port 80. Chromium attend le serveur et ouvre `http://127.0.0.1/player`. La diffusion nécessite ce serveur local et fonctionne sans Wi-Fi. Pour interrompre le kiosque pendant la session, exécutez `systemctl --user stop splashscreen-kiosk.service`. Pour le relancer, utilisez `systemctl --user start splashscreen-kiosk.service`.
 
 ## Ajouter des images et des vidéos via le Wi-Fi
 
@@ -59,7 +57,7 @@ Sélectionnez un ou plusieurs fichiers ou déposez-les dans la zone d’envoi. I
 
 Le Raspberry Pi rejoint le Wi-Fi via les réglages de son système. SplashScreen écoute sur le réseau local et donne accès à l’ajout de médias à tout appareil capable de joindre son port HTTP. Utilisez-le sur un réseau de confiance.
 
-## Lancer le lecteur à la main
+## Lancer le lecteur natif à la main
 
 Sur un ordinateur avec Python 3.11 ou supérieur et Tk, exécutez ces commandes depuis le répertoire du projet. Installez FFmpeg (commandes `ffmpeg` et `ffprobe`) pour prendre en charge les vidéos.
 

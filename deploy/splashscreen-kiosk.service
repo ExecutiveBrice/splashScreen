@@ -1,10 +1,10 @@
 [Unit]
-Description=Diaporama SplashScreen sur l’écran du Raspberry Pi
+Description=Lecteur Chromium SplashScreen sur l’écran du Raspberry Pi
 
 [Service]
 Type=exec
-ExecStart="%h/.local/share/splashscreen/project/.venv/bin/python" "%h/.local/share/splashscreen/project/player.py"
+RuntimeDirectory=splashscreen-kiosk
+RuntimeDirectoryMode=0700
+ExecStart=/bin/sh "%h/.local/share/splashscreen/project/scripts/start-kiosk.sh"
 Restart=always
 RestartSec=3s
-RestartPreventExitStatus=125
-SuccessExitStatus=125

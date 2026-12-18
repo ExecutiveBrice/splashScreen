@@ -173,7 +173,8 @@ class Player:
             return
         self.video_ready_at = now + VIDEO_STALL_SECONDS
         self.video_frame_at = max(self.video_frame_at + 1 / VIDEO_FPS, now)
-        delay = max(0, round((self.video_frame_at - monotonic()) * 1000))
+        # A chain of zero-delay timers prevents Tk from repainting the canvas when rendering is slow.
+        delay = max(1, round((self.video_frame_at - monotonic()) * 1000))
         self.frame_timer = self.window.after(delay, self.next_video_frame)
 
     def finish_video(self, *, failed: bool):

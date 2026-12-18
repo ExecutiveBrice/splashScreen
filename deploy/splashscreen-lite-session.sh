@@ -4,6 +4,7 @@ set -eu
 xset s off
 xset s noblank
 xset -dpms || :
+systemctl --user unset-environment WAYLAND_DISPLAY
 systemctl --user import-environment DISPLAY
 if [ -n "${XAUTHORITY:-}" ]; then
     systemctl --user import-environment XAUTHORITY

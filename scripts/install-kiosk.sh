@@ -12,12 +12,16 @@ if [ "$(uname -s)" != Linux ] || [ "$(id -u)" -eq 0 ]; then
     exit 1
 fi
 
-for command in python3 systemctl systemd-escape sudo ffmpeg ffprobe; do
+for command in python3 systemctl systemd-escape sudo curl ffmpeg ffprobe; do
     if ! command -v "$command" >/dev/null 2>&1; then
         echo "Commande manquante : $command. Consultez le README pour les prérequis." >&2
         exit 1
     fi
 done
+if ! command -v chromium >/dev/null 2>&1 && ! command -v chromium-browser >/dev/null 2>&1; then
+    echo "Installez Chromium pour le kiosque SplashScreen." >&2
+    exit 1
+fi
 if [ "$mode" = --lite ]; then
     for command in Xorg lightdm openbox xset; do
         if ! command -v "$command" >/dev/null 2>&1 && [ ! -x "/usr/sbin/$command" ]; then
@@ -47,10 +51,6 @@ fi
 
 if [ ! -x "$project/.venv/bin/python" ]; then
     python3 -m venv "$project/.venv"
-fi
-if ! "$project/.venv/bin/python" -c 'import tkinter'; then
-    echo "Installez python3-tk pour le lecteur HDMI." >&2
-    exit 1
 fi
 "$project/.venv/bin/python" -m pip install -r "$project/requirements.txt"
 
@@ -95,8 +95,8 @@ EOF
     sudo systemctl set-default graphical.target
     echo "Redémarrez le Pi pour ouvrir automatiquement la session du kiosque sur HDMI."
 else
-    if [ -n "${DISPLAY:-}" ] && [ -z "${SSH_CONNECTION:-}" ]; then
-        systemctl --user import-environment DISPLAY XAUTHORITY
+    if { [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; } && [ -z "${SSH_CONNECTION:-}" ]; then
+        systemctl --user import-environment DISPLAY XAUTHORITY WAYLAND_DISPLAY
         systemctl --user restart splashscreen-kiosk.service
     fi
     echo "SplashScreen démarrera à la prochaine ouverture du bureau."
