@@ -11,16 +11,19 @@ Branchez l’écran en HDMI. Depuis une console ou une connexion SSH avec le com
 ```sh
 sudo apt update
 sudo apt install --no-install-recommends python3-venv python3-tk ffmpeg \
-  xserver-xorg x11-xserver-utils xauth lightdm lightdm-gtk-greeter openbox python3-xdg dbus-user-session
+  xserver-xorg x11-xserver-utils xauth lightdm lightdm-gtk-greeter openbox dbus-user-session
 sh scripts/install-kiosk.sh --lite
 sudo reboot
 ```
 
-Le mode `--lite` configure LightDM pour ouvrir automatiquement une session minimale Xorg et Openbox sous le compte qui lance le script. Cette session désactive la mise en veille de l’écran et lance le lecteur HDMI en plein écran. Pour mettre à jour l’installation, relancez `sh scripts/install-kiosk.sh --lite` avec le même compte. Si le script signale une session systemd utilisateur indisponible après l’installation des paquets, reconnectez-vous avec ce compte avant de le relancer.
+Le mode `--lite` utilise une configuration LightDM dédiée dans `/etc/splashscreen/lightdm.conf`. LightDM ouvre automatiquement la session Xorg du compte qui lance le script. Cette session démarre Openbox et le service qui affiche le lecteur HDMI en plein écran, puis arrête le lecteur quand la session se ferme.
+
+Pour mettre à jour une installation Lite, relancez `sh scripts/install-kiosk.sh --lite` avec le même compte, puis redémarrez. Si l’écran de connexion est déjà affiché, vous pouvez tester la nouvelle session immédiatement avec `sudo systemctl restart lightdm.service` depuis SSH. Si le script signale une session systemd utilisateur indisponible après l’installation des paquets, reconnectez-vous avec ce compte avant de le relancer.
 
 Si l’écran reste sur les messages de démarrage, connectez-vous en SSH ou ouvrez une autre console avec **Ctrl+Alt+F2**. Vérifiez le gestionnaire de connexion et le lecteur avec ces commandes.
 
 ```sh
+sudo /usr/sbin/lightdm --config=/etc/splashscreen/lightdm.conf --show-config
 sudo journalctl -b -u lightdm.service --no-pager -n 40
 journalctl --user -b -u splashscreen-kiosk.service --no-pager -n 40
 ```

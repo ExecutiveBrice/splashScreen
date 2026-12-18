@@ -19,16 +19,12 @@ for command in python3 systemctl systemd-escape sudo ffmpeg ffprobe; do
     fi
 done
 if [ "$mode" = --lite ]; then
-    for command in Xorg lightdm openbox-session xset; do
+    for command in Xorg lightdm openbox xset; do
         if ! command -v "$command" >/dev/null 2>&1 && [ ! -x "/usr/sbin/$command" ]; then
             echo "Commande manquante : $command. Installez les paquets du mode Lite indiqués dans le README." >&2
             exit 1
         fi
     done
-    if ! python3 -c 'import xdg.DesktopEntry'; then
-        echo "Installez python3-xdg pour le démarrage automatique sous Openbox." >&2
-        exit 1
-    fi
 fi
 if ! systemctl --user show-environment >/dev/null; then
     echo "Reconnectez-vous avec le compte du kiosque pour ouvrir une session systemd utilisateur." >&2
@@ -58,10 +54,13 @@ if ! "$project/.venv/bin/python" -c 'import tkinter'; then
 fi
 "$project/.venv/bin/python" -m pip install -r "$project/requirements.txt"
 
-mkdir -p "$install_dir" "$systemd_dir" "$autostart_dir"
+mkdir -p "$install_dir" "$systemd_dir"
 ln -sfnT "$project" "$project_link"
 install -m 644 "$project/deploy/splashscreen-kiosk.service" "$systemd_dir/"
-install -m 644 "$project/deploy/splashscreen-kiosk.desktop" "$autostart_dir/"
+if [ "$mode" != --lite ]; then
+    mkdir -p "$autostart_dir"
+    install -m 644 "$project/deploy/splashscreen-kiosk.desktop" "$autostart_dir/"
+fi
 
 sudo install -m 644 "$project/deploy/splashscreen-server@.service" /etc/systemd/system/
 sudo systemctl daemon-reload
@@ -75,9 +74,23 @@ fi
 if [ "$mode" = --lite ]; then
     sudo install -D -m 755 "$project/deploy/splashscreen-lite-session.sh" /usr/local/bin/splashscreen-lite-session
     sudo install -D -m 644 "$project/deploy/splashscreen-lite.desktop" /usr/share/xsessions/splashscreen-lite.desktop
-    sudo mkdir -p /etc/lightdm/lightdm.conf.d
-    printf '[Seat:seat0]\nautologin-user=%s\nautologin-user-timeout=0\nautologin-session=splashscreen-lite\n' \
-        "$kiosk_user" | sudo tee /etc/lightdm/lightdm.conf.d/90-splashscreen.conf >/dev/null
+    sudo install -d -m 755 /etc/splashscreen
+    sudo tee /etc/splashscreen/lightdm.conf >/dev/null <<EOF
+[LightDM]
+sessions-directory=/usr/share/xsessions
+
+[Seat:seat0]
+greeter-session=lightdm-gtk-greeter
+user-session=splashscreen-lite
+autologin-user=$kiosk_user
+autologin-user-timeout=0
+autologin-session=splashscreen-lite
+allow-guest=false
+EOF
+    sudo /usr/sbin/lightdm --config=/etc/splashscreen/lightdm.conf --show-config
+    sudo install -D -m 644 "$project/deploy/90-splashscreen-lightdm.conf" \
+        /etc/systemd/system/lightdm.service.d/90-splashscreen.conf
+    sudo systemctl daemon-reload
     sudo systemctl enable lightdm.service
     sudo systemctl set-default graphical.target
     echo "Redémarrez le Pi pour ouvrir automatiquement la session du kiosque sur HDMI."
