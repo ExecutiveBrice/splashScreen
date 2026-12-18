@@ -140,10 +140,10 @@ class Player:
         self.close_slide()
         self.video = video
         self.current_id = media_id
-        if video.frame is None:
-            self.canvas.itemconfigure(self.slide, image="")
-        else:
+        if video.frame is not None:
             self.draw(self.make_photo(video.frame, video_frame=True))
+        elif self.photo is None:
+            self.canvas.itemconfigure(self.message, text="Chargement de la vidéo…", state="normal")
         now = monotonic()
         self.video_frame_at = now
         self.video_ready_at = now + VIDEO_STALL_SECONDS
@@ -162,10 +162,15 @@ class Player:
             return
 
         if frame is None:
-            self.finish_video(failed=self.video.frame is None)
+            self.finish_video(failed=self.video.failed or self.video.frame is None)
             return
 
-        self.draw(self.make_photo(frame, video_frame=True))
+        try:
+            self.draw(self.make_photo(frame, video_frame=True))
+        except (OSError, ValueError, tk.TclError) as error:
+            logger.warning("Impossible d’afficher une image de la vidéo %s : %s", self.current_id, error)
+            self.finish_video(failed=True)
+            return
         self.video_ready_at = now + VIDEO_STALL_SECONDS
         self.video_frame_at = max(self.video_frame_at + 1 / VIDEO_FPS, now)
         delay = max(0, round((self.video_frame_at - monotonic()) * 1000))
@@ -173,7 +178,7 @@ class Player:
 
     def finish_video(self, *, failed: bool):
         if failed:
-            logger.warning("Vidéo illisible dans la file (%s). Vérifiez que FFmpeg est installé.", self.current_id)
+            logger.warning("Lecture interrompue pour la vidéo %s.", self.current_id)
         if self.video is self.carousel_video:
             self.carousel_video = None
         self.close_slide()
@@ -181,7 +186,8 @@ class Player:
         if self.highlighting:
             self.play_highlights()
         elif failed:
-            self.canvas.itemconfigure(self.message, text="Vidéo illisible…", state="normal")
+            if self.photo is None:
+                self.canvas.itemconfigure(self.message, text="Vidéo illisible…", state="normal")
             self.schedule_advance(POLL_INTERVAL_MS)
         else:
             self.advance()

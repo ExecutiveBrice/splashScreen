@@ -1,13 +1,15 @@
 import io
 import json
+import logging
 import subprocess
 from pathlib import Path
 from queue import Full, Queue
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, TemporaryFile
 from threading import Event, Thread
 
 from PIL import Image
 
+logger = logging.getLogger(__name__)
 VIDEO_FPS = 25
 INPUT_OPTIONS = ["-protocol_whitelist", "file", "-format_whitelist", "mov,matroska,webm"]
 VIDEO_FILTER = "scale='min(iw*sar,min(1280,720*dar))':'min(ih,min(720,1280/dar))',setsar=1"
@@ -22,7 +24,7 @@ def decode_command(path: Path, filters: str, *options: str) -> list[str]:
     return [
         "ffmpeg", "-nostdin", "-v", "error", *INPUT_OPTIONS,
         "-threads", "2", "-i", str(path), "-map", "0:V:0", "-an",
-        "-filter_threads", "1", "-vf", filters, *options, "pipe:1",
+        "-filter_threads", "1", "-vf", filters, *options, "-threads:v", "1", "pipe:1",
     ]
 
 
@@ -61,6 +63,7 @@ def prepare_video(data: bytearray, max_pixels: int) -> tuple[str, bytes]:
 class VideoFrames:
     def __init__(self, data: bytes):
         self.frame: Image.Image | None = None
+        self.failed = False
         self.frames: Queue[Image.Image | None] = Queue(maxsize=2)
         self.stopped = Event()
         self.process: subprocess.Popen | None = None
@@ -87,28 +90,40 @@ class VideoFrames:
 
     def decode(self, data: bytes):
         try:
-            with TemporaryDirectory() as directory:
+            with TemporaryDirectory() as directory, TemporaryFile() as errors:
                 path = Path(directory) / "video"
                 path.write_bytes(data)
                 command = decode_command(path, f"{VIDEO_FILTER},fps={VIDEO_FPS}:round=up",
                                          "-f", "image2pipe", "-c:v", "ppm")
-                with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as process:
+                with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=errors) as process:
                     self.process = process
                     try:
                         pipe = process.stdout
-                        while not self.stopped.is_set() and pipe.readline() == b"P6\n":
+                        while not self.stopped.is_set():
+                            header = pipe.readline()
+                            if not header:
+                                break
+                            if header != b"P6\n":
+                                raise ValueError("En-tête d’image FFmpeg invalide")
                             width, height = map(int, pipe.readline().split())
                             if pipe.readline() != b"255\n":
-                                break
+                                raise ValueError("Profondeur d’image FFmpeg invalide")
                             size = width * height * 3
                             pixels = pipe.read(size)
                             if len(pixels) != size:
-                                break
+                                raise ValueError("Image FFmpeg incomplète")
                             self.put(Image.frombytes("RGB", (width, height), pixels))
+                        if not self.stopped.is_set() and process.wait():
+                            end = errors.seek(0, 2)
+                            errors.seek(max(0, end - 2048))
+                            detail = errors.read().decode(errors="replace").strip()
+                            raise ValueError(f"FFmpeg (code {process.returncode}) : {detail}")
                     finally:
                         if process.poll() is None:
                             process.kill()
-        except (OSError, ValueError):
-            pass
+        except (OSError, ValueError) as error:
+            if not self.stopped.is_set():
+                self.failed = True
+                logger.warning("Échec du décodage vidéo : %s", error)
         finally:
             self.put(None)
