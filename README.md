@@ -4,6 +4,29 @@ SplashScreen diffuse des images et des vidéos en boucle sur un écran et permet
 
 ## Diffusion automatique sur Raspberry Pi
 
+### Raspberry Pi OS Lite
+
+Branchez l’écran en HDMI. Depuis une console ou une connexion SSH avec le compte du kiosque, ouvrez le répertoire du projet. Si le serveur SplashScreen tourne déjà manuellement, arrêtez-le avant l’installation.
+
+```sh
+sudo apt update
+sudo apt install --no-install-recommends python3-venv python3-tk ffmpeg \
+  xserver-xorg x11-xserver-utils xauth lightdm lightdm-gtk-greeter openbox python3-xdg dbus-user-session
+sh scripts/install-kiosk.sh --lite
+sudo reboot
+```
+
+Le mode `--lite` configure LightDM pour ouvrir automatiquement une session minimale Xorg et Openbox sous le compte qui lance le script. Cette session désactive la mise en veille de l’écran et lance le lecteur HDMI en plein écran. Pour mettre à jour l’installation, relancez `sh scripts/install-kiosk.sh --lite` avec le même compte. Si le script signale une session systemd utilisateur indisponible après l’installation des paquets, reconnectez-vous avec ce compte avant de le relancer.
+
+Si l’écran reste sur les messages de démarrage, connectez-vous en SSH ou ouvrez une autre console avec **Ctrl+Alt+F2**. Vérifiez le gestionnaire de connexion et le lecteur avec ces commandes.
+
+```sh
+sudo journalctl -b -u lightdm.service --no-pager -n 40
+journalctl --user -b -u splashscreen-kiosk.service --no-pager -n 40
+```
+
+### Raspberry Pi OS avec bureau
+
 Branchez l’écran en HDMI au Raspberry Pi et ouvrez un terminal dans le bureau de Raspberry Pi OS avec Labwc. Si vous avez démarré le serveur manuellement, arrêtez-le avant l’installation. Depuis le répertoire du projet, installez le lecteur avec le compte qui ouvrira le bureau.
 
 ```sh
@@ -18,7 +41,7 @@ Le lecteur utilise Tk. Raspberry Pi OS avec Labwc prend en charge les applicatio
 
 Dans les réglages de Raspberry Pi OS, activez la connexion automatique au bureau et désactivez la mise en veille de l’écran pour que le kiosque démarre seul et reste visible. [Connexion automatique](https://www.raspberrypi.com/documentation/computers/configuration.html#require-a-password-from-startup) · [Mise en veille de l’écran](https://www.raspberrypi.com/documentation/computers/configuration.html#configure-screen-blanking)
 
-Pour interrompre le kiosque pendant la session, exécutez `systemctl --user stop splashscreen-kiosk.service`. Pour le relancer, utilisez `systemctl --user start splashscreen-kiosk.service`.
+Sur les deux versions de Raspberry Pi OS, exécutez `systemctl --user stop splashscreen-kiosk.service` pour interrompre le kiosque pendant la session. Pour le relancer, utilisez `systemctl --user start splashscreen-kiosk.service`.
 
 ## Ajouter des images et des vidéos via le Wi-Fi
 

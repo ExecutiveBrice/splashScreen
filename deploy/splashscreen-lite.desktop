@@ -1,0 +1,4 @@
+[Desktop Entry]
+Type=Application
+Name=SplashScreen
+Exec=/usr/local/bin/splashscreen-lite-session

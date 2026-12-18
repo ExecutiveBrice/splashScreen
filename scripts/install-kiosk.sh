@@ -1,8 +1,14 @@
 #!/bin/sh
 set -eu
 
+mode=${1:-}
+if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ "$mode" != --lite ]; }; then
+    echo "Utilisation : sh scripts/install-kiosk.sh [--lite]" >&2
+    exit 1
+fi
+
 if [ "$(uname -s)" != Linux ] || [ "$(id -u)" -eq 0 ]; then
-    echo "Lancez ce script depuis le compte graphique sur Raspberry Pi OS, sans sudo." >&2
+    echo "Lancez ce script depuis le compte du kiosque sur Raspberry Pi OS, sans sudo." >&2
     exit 1
 fi
 
@@ -12,8 +18,20 @@ for command in python3 systemctl systemd-escape sudo ffmpeg ffprobe; do
         exit 1
     fi
 done
+if [ "$mode" = --lite ]; then
+    for command in Xorg lightdm openbox-session xset; do
+        if ! command -v "$command" >/dev/null 2>&1 && [ ! -x "/usr/sbin/$command" ]; then
+            echo "Commande manquante : $command. Installez les paquets du mode Lite indiqués dans le README." >&2
+            exit 1
+        fi
+    done
+    if ! python3 -c 'import xdg.DesktopEntry'; then
+        echo "Installez python3-xdg pour le démarrage automatique sous Openbox." >&2
+        exit 1
+    fi
+fi
 if ! systemctl --user show-environment >/dev/null; then
-    echo "Ouvrez une session avec le compte qui affichera le diaporama." >&2
+    echo "Reconnectez-vous avec le compte du kiosque pour ouvrir une session systemd utilisateur." >&2
     exit 1
 fi
 
@@ -23,7 +41,8 @@ install_dir="$HOME/.local/share/splashscreen"
 project_link="$install_dir/project"
 systemd_dir="$config_dir/systemd/user"
 autostart_dir="$config_dir/autostart"
-server_service=$(systemd-escape --template=splashscreen-server@.service -- "$(id -un)")
+kiosk_user=$(id -un)
+server_service=$(systemd-escape --template=splashscreen-server@.service -- "$kiosk_user")
 
 if [ -e "$project_link" ] && [ ! -L "$project_link" ]; then
     echo "Libérez l’emplacement $project_link avant de poursuivre." >&2
@@ -53,10 +72,20 @@ systemctl --user daemon-reload
 if [ -f "$systemd_dir/splashscreen-server.service" ]; then
     systemctl --user disable --now splashscreen-server.service
 fi
-if [ -n "${DISPLAY:-}" ] && [ -z "${SSH_CONNECTION:-}" ]; then
-    systemctl --user import-environment DISPLAY XAUTHORITY
-    systemctl --user restart splashscreen-kiosk.service
+if [ "$mode" = --lite ]; then
+    sudo install -D -m 755 "$project/deploy/splashscreen-lite-session.sh" /usr/local/bin/splashscreen-lite-session
+    sudo install -D -m 644 "$project/deploy/splashscreen-lite.desktop" /usr/share/xsessions/splashscreen-lite.desktop
+    sudo mkdir -p /etc/lightdm/lightdm.conf.d
+    printf '[Seat:seat0]\nautologin-user=%s\nautologin-user-timeout=0\nautologin-session=splashscreen-lite\n' \
+        "$kiosk_user" | sudo tee /etc/lightdm/lightdm.conf.d/90-splashscreen.conf >/dev/null
+    sudo systemctl enable lightdm.service
+    sudo systemctl set-default graphical.target
+    echo "Redémarrez le Pi pour ouvrir automatiquement la session du kiosque sur HDMI."
+else
+    if [ -n "${DISPLAY:-}" ] && [ -z "${SSH_CONNECTION:-}" ]; then
+        systemctl --user import-environment DISPLAY XAUTHORITY
+        systemctl --user restart splashscreen-kiosk.service
+    fi
+    echo "SplashScreen démarrera à la prochaine ouverture du bureau."
 fi
-
-echo "SplashScreen démarrera à la prochaine ouverture du bureau."
 echo "Adresse sur le réseau local (mDNS) : http://$(hostname -s).local/"
