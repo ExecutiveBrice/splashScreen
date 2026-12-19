@@ -358,6 +358,7 @@ h2 {
     opacity: 1;
 }
 
+.viewer.kiosk,
 :fullscreen {
     cursor: none;
 }

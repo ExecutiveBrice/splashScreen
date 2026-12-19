@@ -250,7 +250,10 @@ function showControls() {
     controlsTimer = setTimeout(() => document.body.classList.remove("controls-visible"), 3000);
 }
 
-if (document.fullscreenEnabled) {
+const kiosk = new URLSearchParams(location.search).get("kiosk") === "1";
+document.body.classList.toggle("kiosk", kiosk);
+
+if (document.fullscreenEnabled && !kiosk) {
     fullscreen.hidden = false;
     fullscreen.addEventListener("click", async () => {
         try {

@@ -80,6 +80,7 @@ if [ "$mode" = --lite ]; then
 sessions-directory=/usr/share/xsessions
 
 [Seat:seat0]
+xserver-command=X -nocursor
 greeter-session=lightdm-gtk-greeter
 user-session=splashscreen-lite
 autologin-user=$kiosk_user

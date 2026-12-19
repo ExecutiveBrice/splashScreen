@@ -23,7 +23,7 @@ else
 fi
 
 profile=${RUNTIME_DIRECTORY:?Répertoire du kiosque absent}
-url=http://127.0.0.1/player
+url='http://127.0.0.1/player?kiosk=1'
 until curl --fail --silent --noproxy 127.0.0.1 --max-time 2 "$url" >/dev/null; do
     sleep 2
 done
